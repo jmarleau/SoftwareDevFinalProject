@@ -1,4 +1,5 @@
 import java.awt.*;
+import java.awt.event.*;
 import javax.swing.*;
 
 public class Main {
@@ -16,13 +17,52 @@ public class Main {
     }
 }
 
-class ChessBoard extends JPanel { // Rendering components reviewed and modified after AI generation
+class ChessBoard extends JPanel { // Rendering and input components reviewed and corrected after AI generation
     private static final int SIZE = 8;
     private static final int SQUARE = 70;
     private static final int PADDING = 8;
 
+
+    private final Checkers game = new Checkers();
+    private int selectedRow = -1;
+    private int selectedCol = -1;
+    private boolean blackTurn = true;
+
     public ChessBoard() {
         setPreferredSize(new Dimension(SIZE * SQUARE, SIZE * SQUARE));
+
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                handleClick(e.getY() / SQUARE, e.getX() / SQUARE);
+            }
+        });
+    }
+
+        private void handleClick(int row, int col) {
+        if (row < 0 || row >= SIZE || col < 0 || col >= SIZE) return;
+
+        String cell = Checkers.board[row][col];
+        String myPrefix = blackTurn ? "b" : "r";
+
+        if (cell.startsWith(myPrefix)) {
+            selectedRow = row;
+            selectedCol = col;
+            repaint();
+            return;
+        }
+
+        if (selectedRow != -1) {
+            int forward = blackTurn ? -1 : 1; // black moves up, red moves down
+            boolean movingForward = (row - selectedRow) == forward;
+
+            if (movingForward && game.movePiece(selectedRow, selectedCol, row, col)) {
+                blackTurn = !blackTurn;
+            }
+            selectedRow = -1;
+            selectedCol = -1;
+            repaint();
+        }
     }
 
     @Override
@@ -36,6 +76,11 @@ class ChessBoard extends JPanel { // Rendering components reviewed and modified 
             for (int col = 0; col < SIZE; col++) {
                 g.setColor((row + col) % 2 == 0 ? new Color(210, 0, 0) : new Color(0, 0, 0));
                 g.fillRect(col * SQUARE, row * SQUARE, SQUARE, SQUARE);
+
+                if (row == selectedRow && col == selectedCol) {
+                g2.setColor(Color.YELLOW);
+                g2.drawRect(col * SQUARE + 2, row * SQUARE + 2, SQUARE - 4, SQUARE - 4);
+                }
 
                 String cell = Checkers.board[row][col];
                 if (cell.startsWith("r")) {
