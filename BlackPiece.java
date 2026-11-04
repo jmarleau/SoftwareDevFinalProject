@@ -1,13 +1,14 @@
-public class BlackPiece {
+import java.awt.*;
 
-    private int[][] location = {{}, {}};
-    private boolean captured = false;
-    private boolean promoted = false;
+public class BlackPiece extends Piece {
 
-    public void initializeLocation(int verticalLoc, int horizontalLoc) {
-        location[0][0] = verticalLoc;
-        location[0][1] = horizontalLoc;
+    @Override
+    public Color getColor() {
+        return Color.BLACK;
     }
 
+    @Override
+    public int getForwardDirection() {
+        return -1;
+    }
 }
-

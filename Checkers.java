@@ -112,7 +112,7 @@ public class Checkers {
         }
 
 
-        board[endRow][endCol] =board[startRow][startCol];
+        board[endRow][endCol] = board[startRow][startCol];
         board[startRow][startCol] = "  ";
 
         return true;
