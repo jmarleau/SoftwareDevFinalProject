@@ -26,6 +26,15 @@ public abstract class Piece {
         col = newCol;
     }
 
+    public static Piece getPieceAt(int row, int col) {
+    for (Piece p : Checkers.pieces) {
+        if (!p.isCaptured() && p.getRow() == row && p.getCol() == col) {
+            return p;
+        }
+    }
+    return null; // square is empty
+    }
+
     public void setCaptured() {
         captured = true;
     }

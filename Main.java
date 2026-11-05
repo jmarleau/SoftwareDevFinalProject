@@ -39,29 +39,30 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
         });
     }
 
-        private void handleClick(int row, int col) {
-        if (row < 0 || row >= SIZE || col < 0 || col >= SIZE) return;
+    private void handleClick(int row, int col) {
+    if (row < 0 || row >= SIZE || col < 0 || col >= SIZE) return;
 
-        String cell = Checkers.board[row][col];
-        String myPrefix = blackTurn ? "b" : "r";
+    String cell = Checkers.board[row][col];
+    String myPrefix = blackTurn ? "b" : "r";
 
-        if (cell.startsWith(myPrefix)) {
-            selectedRow = row;
-            selectedCol = col;
-            repaint();
-            return;
+    if (cell.startsWith(myPrefix)) {
+        selectedRow = row;
+        selectedCol = col;
+        repaint();
+        return;
+    }
+
+    if (selectedRow != -1) {
+        int forward = blackTurn ? -1 : 1; // black moves up, red moves down
+        int rowDiff = row - selectedRow;
+        boolean movingForward = rowDiff == forward || rowDiff == 2 * forward;
+        
+        if (movingForward && game.movePiece(selectedRow, selectedCol, row, col)) {
+            blackTurn = !blackTurn;
         }
-
-        if (selectedRow != -1) {
-            int forward = blackTurn ? -1 : 1; // black moves up, red moves down
-            boolean movingForward = (row - selectedRow) == forward;
-
-            if (movingForward && game.movePiece(selectedRow, selectedCol, row, col)) {
-                blackTurn = !blackTurn;
-            }
-            selectedRow = -1;
-            selectedCol = -1;
-            repaint();
+        selectedRow = -1;
+        selectedCol = -1;
+        repaint();
         }
     }
 
