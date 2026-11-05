@@ -27,8 +27,11 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
     private int selectedRow = -1;
     private int selectedCol = -1;
     private boolean blackTurn = true;
-
+        
+    private int chainRow = -1;   // the piece that must keep jumping
+    private int chainCol = -1;
     public ChessBoard() {
+        
         setPreferredSize(new Dimension(SIZE * SQUARE, SIZE * SQUARE));
 
         addMouseListener(new MouseAdapter() {
@@ -37,6 +40,7 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
                 handleClick(e.getY() / SQUARE, e.getX() / SQUARE);
             }
         });
+        
     }
 
     private void handleClick(int row, int col) {
@@ -44,24 +48,32 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
 
     String cell = Checkers.board[row][col];
     String myPrefix = blackTurn ? "b" : "r";
+    boolean inChain = chainRow != -1;
 
-    if (cell.startsWith(myPrefix)) {
-        selectedRow = row;
-        selectedCol = col;
-        repaint();
-        return;
+    if (!inChain && cell.toLowerCase().startsWith(myPrefix)) {
+    selectedRow = row;
+    selectedCol = col;
+    repaint();
+    return;
     }
 
     if (selectedRow != -1) {
-        int forward = blackTurn ? -1 : 1; // black moves up, red moves down
-        int rowDiff = row - selectedRow;
-        boolean movingForward = rowDiff == forward || rowDiff == 2 * forward;
-        
-        if (movingForward && game.movePiece(selectedRow, selectedCol, row, col)) {
-            blackTurn = !blackTurn;
+        boolean isJump = Math.abs(row - selectedRow) == 2;
+        if (game.movePiece(selectedRow, selectedCol, row, col)) {
+            if (isJump && game.mustContinueJump()) {
+                // same player moves piece from landing square
+                chainRow = row;
+                chainCol = col;
+                selectedRow = row;
+                selectedCol = col;
+            } else {
+                blackTurn = !blackTurn;
+                chainRow = chainCol = -1;
+                selectedRow = selectedCol = -1;
+            }
+        } else if (!inChain) {
+            selectedRow = selectedCol = -1; // bad move causes a deselect
         }
-        selectedRow = -1;
-        selectedCol = -1;
         repaint();
         }
     }
@@ -84,6 +96,22 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
                 }
 
                 String cell = Checkers.board[row][col];
+                String lower = cell.toLowerCase();
+
+                if (lower.startsWith("r")) {
+                    drawPiece(g2, row, col, Color.RED);
+                } else if (lower.startsWith("b")) {
+                    drawPiece(g2, row, col, Color.BLACK);
+                }
+
+                if (Character.isUpperCase(cell.charAt(0))) {
+                    g2.setColor(new Color(255, 215, 0));
+                    g2.setStroke(new BasicStroke(3));
+                    int inset = PADDING + 10;
+                    g2.drawOval(col * SQUARE + inset, row * SQUARE + inset, SQUARE - 2 * inset, SQUARE - 2 * inset);
+                    g2.setStroke(new BasicStroke(1));
+                }
+                
                 if (cell.startsWith("r")) {
                     drawPiece(g2, row, col, Color.RED);
                 }
