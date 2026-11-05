@@ -9,8 +9,7 @@ public class Checkers { // entire class structure reformatted for calrity with a
         return mustContinue;
     }
 
-    public static String[][] startingBoard() {
-        return new String[][] {
+    public static String[][] board = {
             {"--", "r1", "--", "r2", "--", "r3", "--", "r4"},
             {"r5", "--", "r6", "--", "r7", "--", "r8", "--"},
             {"--", "r9", "--", "r0", "--", "ra", "--", "rb"},
@@ -19,8 +18,8 @@ public class Checkers { // entire class structure reformatted for calrity with a
             {"b9", "--", "b0", "--", "ba", "--", "bb", "--"},
             {"--", "b5", "--", "b6", "--", "b7", "--", "b8"},
             {"b1", "--", "b2", "--", "b3", "--", "b4", "--"},
-        };
-    }
+    };
+
 
     public static final List<Piece> pieces = new ArrayList<>(Arrays.asList( 
             // Red, row 0
