@@ -11,12 +11,112 @@ public class Main {
         SwingUtilities.invokeLater(() -> { // All java swing GUI components heavily assisted by Claude
             JFrame frame = new JFrame("Checkers");
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-            frame.add(new ChessBoard());
-            frame.pack();
             frame.setResizable(false);
+
+            ChessBoard board = new ChessBoard();
+            Runnable resume = () -> frame.getGlassPane().setVisible(false);
+            Runnable quit = () -> System.exit(0);
+
+            MenuOverlay startMenu = new MenuOverlay("CHECKERS", "Two-Player");
+            startMenu.addButton("Start Game", resume);
+            startMenu.addButton("Exit Game", quit);
+
+            MenuOverlay pauseMenu = new MenuOverlay("PAUSED", null);
+            pauseMenu.addButton("Continue", resume);
+            pauseMenu.addButton("Restart", () -> {
+                board.restartGame();
+                resume.run();
+            });
+            pauseMenu.addButton("Quit", quit);
+
+            PauseButton pauseButton = new PauseButton();
+            pauseButton.addActionListener(e -> {
+                frame.setGlassPane(pauseMenu);
+                pauseMenu.setVisible(true);
+            });
+
+            // Keep the pause button above the board so it never covers a piece.
+            JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 6));
+            toolbar.setBackground(new Color(24, 24, 24));
+            toolbar.add(pauseButton);
+            frame.add(toolbar, BorderLayout.NORTH);
+            frame.add(board, BorderLayout.CENTER);
+            frame.setGlassPane(startMenu);
+            startMenu.setVisible(true);
+            frame.pack();
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
         });
+    }
+}
+
+class MenuOverlay extends JPanel {
+    private final JPanel content = new JPanel(new GridLayout(0, 1, 0, 15));
+
+    public MenuOverlay(String title, String subtitle) {
+        setOpaque(false);
+        setLayout(new GridBagLayout());
+        // The overlay consumes mouse clicks while a menu is open.
+        addMouseListener(new MouseAdapter() {
+        });
+        content.setOpaque(false);
+        content.setPreferredSize(new Dimension(300, 350));
+        content.add(createLabel("SoftDev", 20));
+        content.add(createLabel(title, 48));
+        if (subtitle != null)
+            content.add(createLabel(subtitle, 18));
+        add(content);
+    }
+
+    public void addButton(String text, Runnable action) {
+        JButton button = new JButton(text);
+        button.setFont(new Font(Font.DIALOG, Font.PLAIN, 20));
+        button.addActionListener(e -> action.run());
+        content.add(button);
+    }
+
+    private JLabel createLabel(String text, int size) {
+        JLabel label = new JLabel(text, SwingConstants.CENTER);
+        label.setFont(new Font(Font.DIALOG, Font.PLAIN, size));
+        label.setForeground(Color.WHITE);
+        return label;
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        g.setColor(new Color(0, 0, 0, 180));
+        g.fillRect(0, 0, getWidth(), getHeight());
+    }
+}
+
+class PauseButton extends JButton {
+    public PauseButton() {
+        setPreferredSize(new Dimension(40, 40));
+        setContentAreaFilled(false);
+        setBorderPainted(false);
+        setFocusable(false);
+        setToolTipText("Pause Game");
+        getAccessibleContext().setAccessibleName("Pause Game");
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setColor(getModel().isRollover() ? new Color(90, 90, 90) : new Color(55, 55, 55));
+        g2.fillOval(0, 0, getWidth(), getHeight());
+        g2.setColor(Color.WHITE);
+        int x = getWidth() / 2, y = getHeight() / 2;
+        g2.fillRoundRect(x - 8, y - 9, 5, 18, 2, 2);
+        g2.fillRoundRect(x + 3, y - 9, 5, 18, 2, 2);
+        g2.dispose();
+    }
+
+    @Override
+    public boolean contains(int x, int y) {
+        double dx = x - getWidth() / 2.0, dy = y - getHeight() / 2.0;
+        return dx * dx + dy * dy <= getWidth() * getWidth() / 4.0;
     }
 }
 
@@ -44,6 +144,14 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
             }
         });
         
+    }
+
+    public void restartGame() {
+        game.reset();
+        selectedRow = selectedCol = -1;
+        chainRow = chainCol = -1;
+        blackTurn = true;
+        repaint();
     }
 
     private void handleClick(int row, int col) {

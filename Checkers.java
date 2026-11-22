@@ -37,6 +37,24 @@ public class Checkers { // entire class structure reformatted for calrity with a
             black(7, 0), black(7, 2), black(7, 4), black(7, 6)
     ));
 
+    // Keep a separate copy so Restart can restore the original piece labels.
+    private static final String[][] INITIAL_BOARD = Arrays.stream(board).map(String[]::clone).toArray(String[][]::new);
+
+    public void reset() {
+        mustContinue = false;
+        pieces.clear();
+        for (int row = 0; row < 8; row++) {
+            board[row] = INITIAL_BOARD[row].clone();
+            for (int col = 0; col < 8; col++) {
+                String label = board[row][col];
+                if (label.startsWith("r"))
+                    pieces.add(red(row, col));
+                if (label.startsWith("b"))
+                    pieces.add(black(row, col));
+            }
+        }
+    }
+
     private static RedPiece red(int row, int col) {
         RedPiece p = new RedPiece();
         p.initializeLocation(row, col);
