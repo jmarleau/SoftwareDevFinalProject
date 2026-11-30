@@ -130,6 +130,7 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
     private int selectedRow = -1;
     private int selectedCol = -1;
     private boolean blackTurn = true;
+    private boolean gameOver = false;
         
     private int chainRow = -1;   // the piece that must keep jumping
     private int chainCol = -1;
@@ -138,8 +139,11 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
         setPreferredSize(new Dimension(SIZE * SQUARE, SIZE * SQUARE));
 
         addMouseListener(new MouseAdapter() {
+
             @Override
+
             public void mousePressed(MouseEvent e) {
+                if (gameOver) return;
                 handleClick(e.getY() / SQUARE, e.getX() / SQUARE);
             }
         });
@@ -151,10 +155,12 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
         selectedRow = selectedCol = -1;
         chainRow = chainCol = -1;
         blackTurn = true;
+        gameOver = false;
         repaint();
     }
 
     private void handleClick(int row, int col) {
+    if(gameOver) return;
     if (row < 0 || row >= SIZE || col < 0 || col >= SIZE) return;
 
     String cell = Checkers.board[row][col];
@@ -169,7 +175,7 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
     }
 
     if (selectedRow != -1) {
-        boolean isJump = Math.abs(row - selectedRow) == 2;
+        boolean isJump = Math.abs(row - selectedRow) == 2 && Math.abs(col - selectedCol) ==2;
         if (game.movePiece(selectedRow, selectedCol, row, col)) {
             if (isJump && game.mustContinueJump()) {
                 // same player moves piece from landing square
@@ -181,6 +187,7 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
                 blackTurn = !blackTurn;
                 chainRow = chainCol = -1;
                 selectedRow = selectedCol = -1;
+                checkWinner();
             }
         } else if (!inChain) {
             selectedRow = selectedCol = -1; // bad move causes a deselect
@@ -243,4 +250,46 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
         g2.setColor(Color.WHITE);
         g2.drawOval(x, y, diameter, diameter);
     }
+
+    private void checkGameOver(){
+
+        boolean hasPieces = game.hasAnyPieces(blackTurn);
+        boolean hasMoves = game.hasAnyLegalMove(blackTurn);
+
+        if(!hasPieces || !hasMoves){
+            gameOver =true;
+
+            String winner = blackTurn ?"Red":"Black";
+            String loser = blackTurn ?"Black":"Red";
+
+            String reason;
+
+            if(!hasPieces){
+                reason = loser +"has no pieces left!";
+            }else{
+                reason =loser + "has no legal moves!";
+            }
+
+            JOptionPane.showMessageDialog(this,winner +"Wins!\n" + reason, "Game Over",JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    private void checkWinner() {
+
+
+        if (!game.hasAnyLegalMove(blackTurn)) {
+
+            gameOver = true;
+
+            String winner = blackTurn ? "Red" : "Black";
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    winner + " Wins!",
+                    "Game Over",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        }
+    }
+
 }

@@ -1,6 +1,7 @@
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 public class Checkers { // entire class structure reformatted for calrity with assistance from Claude
 
@@ -164,5 +165,66 @@ public boolean canJump(int row, int col) {
         }
     }
     return false;
+    }
+
+    public boolean hasAnyPieces(boolean black){
+        String prefix = black? "b" :"r";
+
+        for ( int row =0; row<8; row++){
+            for(int col =0; col< 8 ; col++){
+                String piece =board[row][col];
+
+                if(piece != null && piece.toLowerCase().startsWith(prefix)){
+                    return true;
+                }
+
+            }
+        }
+        return false;
+    }
+    private  boolean isInside(int row, int col){
+        return row>=0 && row<8 && col>=0 && col<8;
+    }
+
+    public boolean hasAnyLegalMove(boolean black){
+        String myPrefix = black ? "b" :"r";
+        String enemyPrefix = black ? "r" : "b";
+
+        for(int row =0; row<8; row++){
+            for(int col=0; col<8;col++){
+                String piece = board[row][col];
+
+                if(piece ==null || !piece.toLowerCase().startsWith(myPrefix)){
+                    continue;
+                }
+                boolean isKing = Character.isUpperCase(piece.charAt(0));
+
+                int forward = black ? -1: 1;
+
+                int[] directions =isKing ? new int[]{-1,1}:new int[]{forward};
+
+                for(int dr:directions){
+                    for(int dc:new int[]{-1,1}){
+                        int nextRow =row+dr;
+                        int nextCol =col+dc;
+
+                        if(isInside(nextRow,nextCol)&&board[nextRow][nextCol].equals("  ")){
+                            return true;
+                        }
+
+                        int midRow =row +dr;
+                        int midCol =col +dc;
+
+                        int jumpRow = row+2*dr;
+                        int jumpCol = col+2*dc;
+
+                        if(isInside(jumpRow,jumpCol) && isInside(midRow,midCol) && board[midRow][midCol].toLowerCase().startsWith(enemyPrefix) && board[jumpRow][jumpCol].equals("  ")){
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
     }
 }
