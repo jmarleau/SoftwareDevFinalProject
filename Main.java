@@ -14,8 +14,14 @@ public class Main {
             frame.setResizable(false);
 
             ChessBoard board = new ChessBoard();
+            PauseButton pauseButton = new PauseButton();
             Runnable resume = () -> frame.getGlassPane().setVisible(false);
             Runnable quit = () -> System.exit(0);
+            Runnable restart = () -> {
+                board.restartGame();
+                pauseButton.setEnabled(true);
+                resume.run();
+            };
 
             MenuOverlay startMenu = new MenuOverlay("CHECKERS", "Two-Player");
             startMenu.addButton("Start Game", resume);
@@ -23,16 +29,24 @@ public class Main {
 
             MenuOverlay pauseMenu = new MenuOverlay("PAUSED", null);
             pauseMenu.addButton("Continue", resume);
-            pauseMenu.addButton("Restart", () -> {
-                board.restartGame();
-                resume.run();
-            });
+            pauseMenu.addButton("Restart", restart);
             pauseMenu.addButton("Quit", quit);
 
-            PauseButton pauseButton = new PauseButton();
             pauseButton.addActionListener(e -> {
                 frame.setGlassPane(pauseMenu);
                 pauseMenu.setVisible(true);
+            });
+
+            board.setOnGameOver(winner -> {
+                pauseButton.setEnabled(false);
+                EndMenu endMenu = new EndMenu(board, winner, restart, () -> {
+                    board.restartGame();
+                    pauseButton.setEnabled(true);
+                    frame.setGlassPane(startMenu);
+                    startMenu.setVisible(true);
+                });
+                frame.setGlassPane(endMenu);
+                endMenu.setVisible(true);
             });
 
             // Keep the pause button above the board so it never covers a piece.
@@ -90,6 +104,43 @@ class MenuOverlay extends JPanel {
     }
 }
 
+class EndMenu extends JPanel {
+    public EndMenu(ChessBoard board, String winner, Runnable onRestart, Runnable onMainMenu) {
+        setOpaque(false);
+        setLayout(new GridBagLayout());
+        // Center on the board, excluding the toolbar above it.
+        setBorder(BorderFactory.createEmptyBorder(board.getY(), 0, 0, 0));
+        addMouseListener(new MouseAdapter() {});
+
+        JPanel card = new JPanel(new GridLayout(3, 1, 0, 15)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                g.setColor(new Color(0, 0, 0, 180));
+                g.fillRect(0, 0, getWidth(), getHeight());
+            }
+        };
+        card.setOpaque(false);
+        card.setPreferredSize(new Dimension(340, 230));
+        card.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JLabel title = new JLabel(winner + " Wins!", SwingConstants.CENTER);
+        title.setFont(new Font(Font.DIALOG, Font.PLAIN, 32));
+        title.setForeground(Color.WHITE);
+        card.add(title);
+        card.add(createButton("Restart", onRestart));
+        card.add(createButton("Main Menu", onMainMenu));
+        add(card);
+    }
+
+    private JButton createButton(String text, Runnable action) {
+        JButton button = new JButton(text);
+        button.setFont(new Font(Font.DIALOG, Font.PLAIN, 20));
+        button.addActionListener(e -> action.run());
+        return button;
+    }
+}
+
 class PauseButton extends JButton {
     public PauseButton() {
         setPreferredSize(new Dimension(40, 40));
@@ -106,7 +157,7 @@ class PauseButton extends JButton {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setColor(getModel().isRollover() ? new Color(90, 90, 90) : new Color(55, 55, 55));
         g2.fillOval(0, 0, getWidth(), getHeight());
-        g2.setColor(Color.WHITE);
+        g2.setColor(isEnabled() ? Color.WHITE : Color.GRAY);
         int x = getWidth() / 2, y = getHeight() / 2;
         g2.fillRoundRect(x - 8, y - 9, 5, 18, 2, 2);
         g2.fillRoundRect(x + 3, y - 9, 5, 18, 2, 2);
@@ -131,6 +182,7 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
     private int selectedCol = -1;
     private boolean blackTurn = true;
     private boolean gameOver = false;
+    private java.util.function.Consumer<String> onGameOver;
         
     private int chainRow = -1;   // the piece that must keep jumping
     private int chainCol = -1;
@@ -148,6 +200,10 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
             }
         });
         
+    }
+
+    public void setOnGameOver(java.util.function.Consumer<String> onGameOver) {
+        this.onGameOver = onGameOver;
     }
 
     public void restartGame() {
@@ -257,20 +313,8 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
         boolean hasMoves = game.hasAnyLegalMove(blackTurn);
 
         if(!hasPieces || !hasMoves){
-            gameOver =true;
-
             String winner = blackTurn ?"Red":"Black";
-            String loser = blackTurn ?"Black":"Red";
-
-            String reason;
-
-            if(!hasPieces){
-                reason = loser +"has no pieces left!";
-            }else{
-                reason =loser + "has no legal moves!";
-            }
-
-            JOptionPane.showMessageDialog(this,winner +"Wins!\n" + reason, "Game Over",JOptionPane.INFORMATION_MESSAGE);
+            showWinner(winner);
         }
     }
 
@@ -279,17 +323,14 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
 
         if (!game.hasAnyLegalMove(blackTurn)) {
 
-            gameOver = true;
-
             String winner = blackTurn ? "Red" : "Black";
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    winner + " Wins!",
-                    "Game Over",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
+            showWinner(winner);
         }
+    }
+
+    private void showWinner(String winner) {
+        gameOver = true;
+        if (onGameOver != null) onGameOver.accept(winner);
     }
 
 }
