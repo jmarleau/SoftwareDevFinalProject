@@ -25,8 +25,15 @@ public class Main {
                 resume.run();
             };
 
-            MenuOverlay startMenu = new MenuOverlay("CHECKERS", "Two-Player");
-            startMenu.addButton("Start Game", resume);
+            MenuOverlay startMenu = new MenuOverlay("CHECKERS", null);
+            JTextField player1 = startMenu.addNameField("Player 1", "Player 1", "black");
+            JTextField player2 = startMenu.addNameField("Player 2", "Player 2", "red");
+            player1.setToolTipText("Black pieces");
+            player2.setToolTipText("Red pieces");
+            startMenu.addButton("Start Game", () -> {
+                board.setPlayerNames(player1.getText(), player2.getText());
+                resume.run();
+            });
             startMenu.addButton("Exit Game", quit);
 
             MenuOverlay pauseMenu = new MenuOverlay("PAUSED", null);
@@ -72,6 +79,7 @@ public class Main {
 
 class MenuOverlay extends JPanel {
     private final JPanel content = new JPanel(new GridLayout(0, 1, 0, 15));
+    private JPanel nameFields;
 
     public MenuOverlay(String title, String subtitle) {
         setOpaque(false);
@@ -93,6 +101,27 @@ class MenuOverlay extends JPanel {
         button.setFont(new Font(Font.DIALOG, Font.PLAIN, 20));
         button.addActionListener(e -> action.run());
         content.add(button);
+    }
+
+    public JTextField addNameField(String label, String defaultName, String color) {
+        if (nameFields == null) {
+            nameFields = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 0));
+            nameFields.setOpaque(false);
+            content.add(nameFields);
+        }
+        JTextField field = new JTextField(defaultName);
+        field.setFont(new Font(Font.DIALOG, Font.PLAIN, 18));
+        field.setHorizontalAlignment(JTextField.CENTER);
+        int width = field.getFontMetrics(field.getFont()).stringWidth(defaultName) + 24;
+        field.setPreferredSize(new Dimension(width, 26));
+        field.getAccessibleContext().setAccessibleName(label);
+        JPanel column = new JPanel(new BorderLayout());
+        column.setOpaque(false);
+        column.add(createLabel(label, 14), BorderLayout.NORTH);
+        column.add(field, BorderLayout.CENTER);
+        column.add(createLabel("(" + color + ")", 12), BorderLayout.SOUTH);
+        nameFields.add(column);
+        return field;
     }
 
     private JLabel createLabel(String text, int size) {
@@ -132,6 +161,11 @@ class EndMenu extends JPanel {
 
         JLabel title = new JLabel(winner + " Wins!", SwingConstants.CENTER);
         title.setFont(new Font(Font.DIALOG, Font.PLAIN, 32));
+        int textWidth = title.getFontMetrics(title.getFont()).stringWidth(title.getText());
+        if (textWidth > 300) {
+            title.setFont(title.getFont().deriveFont(Math.max(16f, 32f * 300 / textWidth)));
+        }
+        title.setToolTipText(winner + " Wins!");
         title.setForeground(Color.WHITE);
         card.add(title);
         card.add(createButton("Restart", onRestart));
@@ -221,10 +255,11 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
     private int selectedCol = -1;
     private boolean blackTurn = true;
     private boolean gameOver = false;
+    private String blackPlayerName = "Player 1";
+    private String redPlayerName = "Player 2";
     private java.util.function.Consumer<String> onGameOver;
         
     private int chainRow = -1;   // the piece that must keep jumping
-    private int chainCol = -1;
     public ChessBoard() {
         
         setPreferredSize(new Dimension(SIZE * SQUARE, SIZE * SQUARE));
@@ -239,6 +274,11 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
             }
         });
         
+    }
+
+    public void setPlayerNames(String player1, String player2) {
+        blackPlayerName = player1.strip().isEmpty() ? "Player 1" : player1.strip();
+        redPlayerName = player2.strip().isEmpty() ? "Player 2" : player2.strip();
     }
 
     public void setOnGameOver(java.util.function.Consumer<String> onGameOver) {
@@ -258,7 +298,7 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
     public void restartGame() {
         game.reset();
         selectedRow = selectedCol = -1;
-        chainRow = chainCol = -1;
+        chainRow = -1;
         setBlackTurn(true);
         gameOver = false;
         repaint();
@@ -285,12 +325,11 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
             if (isJump && game.mustContinueJump()) {
                 // same player moves piece from landing square
                 chainRow = row;
-                chainCol = col;
                 selectedRow = row;
                 selectedCol = col;
             } else {
                 setBlackTurn(!blackTurn);
-                chainRow = chainCol = -1;
+                chainRow = -1;
                 selectedRow = selectedCol = -1;
                 checkWinner();
             }
@@ -356,20 +395,7 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
         g2.drawOval(x, y, diameter, diameter);
     }
 
-    private void checkGameOver(){
-
-        boolean hasPieces = game.hasAnyPieces(blackTurn);
-        boolean hasMoves = game.hasAnyLegalMove(blackTurn);
-
-        if(!hasPieces || !hasMoves){
-            String winner = blackTurn ?"Red":"Black";
-            showWinner(winner);
-        }
-    }
-
     private void checkWinner() {
-
-
         if (!game.hasAnyLegalMove(blackTurn)) {
 
             String winner = blackTurn ? "Red" : "Black";
@@ -379,7 +405,8 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
 
     private void showWinner(String winner) {
         gameOver = true;
-        if (onGameOver != null) onGameOver.accept(winner);
+        String name = winner.equals("Black") ? blackPlayerName : redPlayerName;
+        if (onGameOver != null) onGameOver.accept(name);
     }
 
 }
