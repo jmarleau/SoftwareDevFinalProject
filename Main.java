@@ -14,11 +14,13 @@ public class Main {
             frame.setResizable(false);
 
             ChessBoard board = new ChessBoard();
+            TurnIndicator turnIndicator = new TurnIndicator(board);
             PauseButton pauseButton = new PauseButton();
             Runnable resume = () -> frame.getGlassPane().setVisible(false);
             Runnable quit = () -> System.exit(0);
             Runnable restart = () -> {
                 board.restartGame();
+                turnIndicator.setVisible(true);
                 pauseButton.setEnabled(true);
                 resume.run();
             };
@@ -38,9 +40,11 @@ public class Main {
             });
 
             board.setOnGameOver(winner -> {
+                turnIndicator.setVisible(false);
                 pauseButton.setEnabled(false);
                 EndMenu endMenu = new EndMenu(board, winner, restart, () -> {
                     board.restartGame();
+                    turnIndicator.setVisible(true);
                     pauseButton.setEnabled(true);
                     frame.setGlassPane(startMenu);
                     startMenu.setVisible(true);
@@ -50,9 +54,11 @@ public class Main {
             });
 
             // Keep the pause button above the board so it never covers a piece.
-            JPanel toolbar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 6));
+            JPanel toolbar = new JPanel(new BorderLayout());
+            toolbar.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
             toolbar.setBackground(new Color(24, 24, 24));
-            toolbar.add(pauseButton);
+            toolbar.add(turnIndicator, BorderLayout.WEST);
+            toolbar.add(pauseButton, BorderLayout.EAST);
             frame.add(toolbar, BorderLayout.NORTH);
             frame.add(board, BorderLayout.CENTER);
             frame.setGlassPane(startMenu);
@@ -141,6 +147,39 @@ class EndMenu extends JPanel {
     }
 }
 
+class TurnIndicator extends JPanel {
+    private final ChessBoard board;
+
+    public TurnIndicator(ChessBoard board) {
+        this.board = board;
+        setOpaque(false);
+        setPreferredSize(new Dimension(40, 40));
+        board.addPropertyChangeListener("blackTurn", e -> updateTurn());
+        updateTurn();
+    }
+
+    private void updateTurn() {
+        String turn = board.isBlackTurn() ? "Black's turn" : "Red's turn";
+        setToolTipText(turn);
+        getAccessibleContext().setAccessibleName(turn);
+        repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        int x = (getWidth() - 24) / 2, y = (getHeight() - 24) / 2;
+        g2.setColor(board.isBlackTurn() ? Color.BLACK : Color.RED);
+        g2.fillOval(x, y, 24, 24);
+        g2.setColor(Color.WHITE);
+        g2.setStroke(new BasicStroke(2));
+        g2.drawOval(x, y, 24, 24);
+        g2.dispose();
+    }
+}
+
 class PauseButton extends JButton {
     public PauseButton() {
         setPreferredSize(new Dimension(40, 40));
@@ -206,11 +245,21 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
         this.onGameOver = onGameOver;
     }
 
+    public boolean isBlackTurn() {
+        return blackTurn;
+    }
+
+    private void setBlackTurn(boolean blackTurn) {
+        boolean previousTurn = this.blackTurn;
+        this.blackTurn = blackTurn;
+        firePropertyChange("blackTurn", previousTurn, blackTurn);
+    }
+
     public void restartGame() {
         game.reset();
         selectedRow = selectedCol = -1;
         chainRow = chainCol = -1;
-        blackTurn = true;
+        setBlackTurn(true);
         gameOver = false;
         repaint();
     }
@@ -240,7 +289,7 @@ class ChessBoard extends JPanel { // Rendering and input components reviewed and
                 selectedRow = row;
                 selectedCol = col;
             } else {
-                blackTurn = !blackTurn;
+                setBlackTurn(!blackTurn);
                 chainRow = chainCol = -1;
                 selectedRow = selectedCol = -1;
                 checkWinner();
