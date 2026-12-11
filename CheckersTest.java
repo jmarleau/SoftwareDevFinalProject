@@ -94,6 +94,58 @@ public class CheckersTest {
         assertFalse(game.hasAnyLegalMove(true));
         assertFalse(game.hasAnyLegalMove(false));
     }
+    @Test
+    public void gameOverWhenBlackHasNoPieces() {
+        emptyBoard();
+        Checkers.board[0][1] = "r1";
+
+        assertFalse(game.hasAnyPieces(true));
+        assertTrue(game.hasAnyPieces(false));
+        assertFalse(game.hasAnyLegalMove(true));
+        assertTrue(game.hasAnyLegalMove(false));
+    }
+
+    @Test
+    public void gameOverWhenRedHasNoPieces() {
+        emptyBoard();
+        Checkers.board[7][0] = "b1";
+
+        assertTrue(game.hasAnyPieces(true));
+        assertFalse(game.hasAnyPieces(false));
+        assertTrue(game.hasAnyLegalMove(true));
+        assertFalse(game.hasAnyLegalMove(false));
+    }
+
+    @Test
+    public void gameOverWhenBlackCannotMove() {
+        emptyBoard();
+        Checkers.board[0][0] = "b1";
+
+        assertTrue(game.hasAnyPieces(true));
+        assertFalse(game.hasAnyLegalMove(true));
+    }
+
+    @Test
+    public void jumpCountsAsLegalMove() {
+        emptyBoard();
+        Checkers.board[4][1] = "b1";
+        Checkers.board[3][0] = "b2";
+        Checkers.board[3][2] = "r1";
+        Checkers.board[2][3] = "  ";
+
+        assertTrue(game.hasAnyLegalMove(true));
+    }
+
+    @Test
+    public void resetRestoresLegalMoves() {
+        emptyBoard();
+        assertFalse(game.hasAnyLegalMove(true));
+
+        game.reset();
+
+        assertTrue(game.hasAnyLegalMove(true));
+        assertEquals(12, countPieces("b"));
+    }
 
 
     private static void emptyBoard() {
@@ -117,4 +169,5 @@ public class CheckersTest {
         }
         return count;
     }
+
 }
